@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#090d14" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="双面神谕" />
+  <meta name="format-detection" content="telephone=no" />
+  <meta name="description" content="18 张暗黑塔罗微卡组 1v1 策略心理博弈，正逆位翻转命运天平，点开即玩" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="双面神谕 · Two Faced Oracle" />
+  <meta property="og:description" content="18 张暗黑塔罗微卡组 1v1 策略心理博弈，正逆位翻转命运天平，点开即玩" />
+  <meta property="og:url" content="https://c-222.github.io/arcana-duel/" />
+  <meta property="og:image" content="https://c-222.github.io/arcana-duel/images/10_angel.png" />
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
+  <link rel="apple-touch-icon" sizes="192x192" href="assets/apple-touch-icon.png" />
+  <title>双面神谕 · Two Faced Oracle</title>
+  <link rel="stylesheet" href="styles.css?v=1.2.1" />
+</head>
+<body>
+  <canvas id="fx-canvas" aria-hidden="true"></canvas>
+  <canvas id="vfx-canvas" aria-hidden="true"></canvas>
+  <div id="fly-layer" aria-hidden="true"></div>
+
+  <!-- 首屏轻量化资源预加载遮罩（仅在线模式启用，离线/内联/APK 版同步跳过秒开） -->
+  <div id="boot-preloader" class="boot-preloader" role="status" aria-live="polite" aria-label="资源加载中">
+    <div class="bp-card">
+      <div class="bp-sigil" aria-hidden="true">✦</div>
+      <div class="bp-title">双面神谕 · Two Faced Oracle</div>
+      <div class="bp-bar-track">
+        <div class="bp-bar-fill" id="boot-preloader-bar" style="width: 8%"></div>
+      </div>
+      <div class="bp-status" id="boot-preloader-text">正在唤醒圣殿牌阵... 0%</div>
+    </div>
+  </div>
+  <script>
+    (function () {
+      try {
+        var el = document.getElementById('boot-preloader');
+        if (!el) return;
+        var isOffline = !!(
+          window.__ARCANA_INLINE_SFX__ ||
+          window.__ARCANA_INLINE_IMAGES__ ||
+          (window.location && (window.location.protocol === 'file:' || window.location.hostname === 'arcana.local'))
+        );
+        if (isOffline) {
+          el.classList.add('hidden');
+          el.setAttribute('aria-hidden', 'true');
+        }
+      } catch (_) {}
+    })();
+  </script>
+
+  <!-- 竖屏手机轻提示：建议横屏游玩（支持点击旋转/全屏或关闭） -->
+  <div id="portrait-orient-banner" class="portrait-orient-banner" role="status" aria-live="polite">
+    <div class="pob-main">
+      <span class="pob-icon" aria-hidden="true">📱</span>
+      <span class="pob-text" id="portrait-orient-text">建议横屏游玩，牌桌与卡牌视野更佳</span>
+    </div>
+    <div class="pob-actions">
+      <button type="button" class="pob-btn" id="btn-orient-fullscreen">⛶ 旋转/全屏</button>
+      <button type="button" class="pob-close" id="btn-orient-dismiss" aria-label="关闭横屏提示">✕</button>
+    </div>
+  </div>
+
+  <!-- ==================== 标题大厅 ==================== -->
+  <section id="lobby-screen" class="lobby-screen">
+    <div class="lobby-astrolabe" aria-hidden="true"></div>
+    <div class="lobby-container">
+      <div class="lobby-badge">TWO FACED ORACLE · 18-CARD TAROT TACTICAL DUEL</div>
+      <h1 class="lobby-title">双面神谕 <span class="lobby-title-en">· Two Faced Oracle</span></h1>
+      <p class="lobby-subtitle" id="lobby-stats">正/逆位双态施法 · 命运天平颠倒世界 · 堕天圣裁 · 深渊窃约</p>
+
+      <!-- 三张招牌秘仪牌陈列 -->
+      <div class="lobby-showcase" id="lobby-showcase" aria-hidden="true"></div>
+
+      <!-- 战局赛制配置 -->
+      <div class="lobby-config-bar">
+        <div class="cfg-group">
+          <span class="cfg-label">战役赛制</span>
+          <div class="seg-control">
+            <button type="button" class="seg-btn is-active" data-seals="2" title="分为上半场与下半场，先夺 2 枚圣印获胜（战平进决胜场），落败方每场获圣殿祝福">✦ 双印对决</button>
+            <button type="button" class="seg-btn" data-seals="1" title="单局一战定胜负">单局决胜</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="lobby-actions">
+        <button type="button" class="mode-card primary" data-start-mode="ai-master">
+          <div class="mc-icon">🌑</div>
+          <div class="mc-info">
+            <div class="mc-title">单人对决 · 大师算牌师</div>
+            <div class="mc-desc">精通正/逆位施法、堕天圣裁、深渊窃约与审判链破盾</div>
+          </div>
+          <span class="mc-arrow">→</span>
+        </button>
+
+        <button type="button" class="mode-card" data-start-mode="ai-normal">
+          <div class="mc-icon">⚔</div>
+          <div class="mc-info">
+            <div class="mc-title">单人对决 · 旅人学者</div>
+            <div class="mc-desc">从容节奏，轻松体验 18 种正/逆位秘仪与颠倒世界博弈</div>
+          </div>
+          <span class="mc-arrow">→</span>
+        </button>
+      </div>
+
+      <div class="lobby-footer-links">
+        <button type="button" class="btn btn-ghost" id="btn-lobby-tutorial">🎓 新手教学（约3分钟实战）</button>
+        <button type="button" class="btn btn-ghost" id="btn-lobby-rules">📜 完整规则、秘仪共鸣与十阶双态图鉴</button>
+      </div>
+    </div>
+    <div class="lobby-version-tag" aria-label="版本号">v1.2.1-beta</div>
+  </section>
+
+  <!-- ==================== 主牌桌界面 ==================== -->
+  <main id="table-screen" class="table-screen hidden" data-balance="0" data-balance-side="neutral">
+    <div class="table-aura-layer table-aura-holy" aria-hidden="true"></div>
+    <div class="table-aura-layer table-aura-abyss" aria-hidden="true"></div>
+    <div class="table-aura-layer table-abyss-pulse" aria-hidden="true"></div>
+    <div class="world-invert-shock" id="world-invert-shock" aria-hidden="true"></div>
+    <!-- 顶栏 HUD -->
+    <header class="top-hud">
+      <div class="hud-left">
+        <span class="hud-brand" title="双面神谕 · Two Faced Oracle">✦ 双面神谕</span>
+        <span class="hud-pill" id="hud-mode-badge">大师算牌师</span>
+        <span class="hud-pill round-pill" id="hud-round-badge">上半场 · 双印对决</span>
+        <span class="hud-pill accent" id="hud-turn-badge">开局仪典</span>
+      </div>
+      <div class="hud-center">
+        <button type="button" class="decree-badge hidden" id="decree-badge" title="点击查看四大天象法则详情">
+          <span id="decree-badge-text">☀ 天象</span>
+        </button>
+        <div class="peasant-meter" id="peasant-meter" title="1号市民：弃牌堆尚无1号时发动市井密探（【探阶】），已有1号（含逆位）时正位打出即觉醒！">
+          <span class="pm-dot"></span>
+          <span id="peasant-meter-text">1号市民:0/2</span>
+        </div>
+      </div>
+      <div class="hud-right">
+        <button type="button" class="hud-deck-mini hud-deck-btn" id="hud-deck-btn" title="点击查看牌局算牌面板（1–10号公开弃置与剩余统计）">牌库 <strong id="hud-deck-count">18</strong></button>
+        <button type="button" class="hud-btn" id="btn-pace" title="切换演出节奏：1档(慢) → 2档 → 3档 → 4档 → 5档(极快)">⏳ 1档·慢</button>
+        <button type="button" class="hud-btn" id="btn-rules" title="查看秘仪共鸣与十阶双态图鉴">📜 图鉴</button>
+        <button type="button" class="hud-btn hud-btn-compact" id="btn-sound" title="音频设置（音效与背景音乐）" aria-label="音频设置" aria-expanded="false">🔊<span class="hud-btn-label"> 音频</span></button>
+        <button type="button" class="hud-btn" id="btn-restart" title="重新开始整场战役">↻ 重开</button>
+        <button type="button" class="hud-btn" id="btn-home" title="返回标题大厅">⌂ 大厅</button>
+      </div>
+    </header>
+
+    <!-- 紧凑音频控制浮层（点击 #btn-sound 展开，兼容 801×364 横屏零换行） -->
+    <div id="audio-popover" class="audio-popover hidden" role="dialog" aria-label="音频控制面板">
+      <div class="ap-row">
+        <span class="ap-label">🔊 物理音效 (SFX)</span>
+        <button type="button" class="ap-toggle is-on" id="btn-toggle-sfx">开启</button>
+      </div>
+      <div class="ap-row">
+        <span class="ap-label">🎵 背景音乐 (BGM)</span>
+        <button type="button" class="ap-toggle is-on" id="btn-toggle-bgm">开启</button>
+      </div>
+      <div class="ap-vol-row">
+        <div class="ap-vol-head">
+          <span class="ap-label">BGM 音量</span>
+          <strong class="ap-vol-val" id="bgm-volume-val">32%</strong>
+        </div>
+        <input type="range" id="bgm-volume-slider" class="ap-slider" min="0" max="100" step="1" value="32" aria-label="BGM 音量" />
+      </div>
+    </div>
+
+    <!-- 颠倒世界专属警报条 -->
+    <div id="world-invert-banner" class="world-invert-banner hidden">
+      🌑 颠倒世界生效中 · 全牌桌大小规则反转：<strong>1号市民 (10战力) 称王 → 10号天使 (1战力) 最弱</strong> · 推回 0 点或暴君诏令可还原
+    </div>
+
+    <!-- 牌桌三层黄金布局 -->
+    <div class="table-board">
+      <div class="table-circle-deco" aria-hidden="true"></div>
+
+      <!-- 1. 对手区域（上） -->
+      <section class="player-zone opp-zone" id="opp-panel">
+        <div class="player-meta-col">
+          <div class="player-meta">
+            <div class="avatar opp-avatar">☽</div>
+            <div class="player-identity">
+              <div class="name-row">
+                <span class="player-name" id="opp-name">对手</span>
+                <span class="role-tag" id="opp-role-tag">后手</span>
+              </div>
+              <div class="resource-row">
+                <div class="hearts-track" id="opp-hearts"></div>
+                <div class="seals-track" id="opp-seals"></div>
+                <div class="fate-orbs-track" id="opp-fate-orbs"></div>
+              </div>
+              <div class="status-badges" id="opp-status-badges"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="hand-and-secret-row opp-hand-secret-row">
+          <div class="hand-container opp-hand-wrap" id="opp-hand"></div>
+          <div class="secret-slot opp-secret-slot is-empty" id="opp-secret-slot" title="对手深渊密仪槽：盖置逆位 2/3/4 号密仪"></div>
+        </div>
+
+        <div class="discard-zone" id="opp-discard-zone" title="点击空白或标题栏查看牌局算牌面板">
+          <div class="discard-header">
+            <span>对手弃牌区 <small class="discard-calc-hint">📊</small></span>
+            <span class="discard-count" id="opp-discard-count">0</span>
+          </div>
+          <div class="discard-list" id="opp-discards"></div>
+        </div>
+      </section>
+
+      <!-- 2. 中央战台 -->
+      <section class="center-arena" id="stage-arena">
+        <!-- 左侧：牌库 -->
+        <div class="arena-pillar deck-pillar is-clickable" id="deck-stack" role="button" tabindex="0" title="点击查看牌局算牌面板（1–10号公开弃置 / 未知统计）">
+          <div class="pillar-label">秘仪牌库 <span class="pillar-calc-badge">算牌</span></div>
+          <div class="deck-visual" id="deck-visual"></div>
+          <div class="pillar-sub">剩余 <strong id="deck-count-label">18</strong> 张</div>
+        </div>
+
+        <!-- 中央：命运天平仪 + 播报与出牌舞台 -->
+        <div class="stage-core">
+          <div class="balance-bar-wrap" id="balance-bar-wrap" title="正位出牌天平+1，逆位出牌天平-1（1/10逆位为-2）；推至-4触发「颠倒世界」（每名玩家每局在-4最多触发2次深渊激荡+1✧），天平回升至0自动还原；推至+4触发「白昼圣域（推动者回复1颗圣心；圣心已满2颗时改为获+1✧，天平重置回0）」；10号天使在手且天平<+3时每回合隐秘+1">
+            <div class="balance-top-row">
+              <span class="bal-end abyss">🌑 深渊 -4</span>
+              <span class="bal-mid" id="balance-value-label">命运天平 0</span>
+              <span class="bal-world-tag" id="balance-world-tag">☀ 正常世界（大点为尊）</span>
+              <span class="bal-end holy">☀ 圣光 +4</span>
+            </div>
+            <div class="balance-track">
+              <div class="bal-tick" style="left:0%"></div>
+              <div class="bal-tick" style="left:12.5%"></div>
+              <div class="bal-tick" style="left:25%"></div>
+              <div class="bal-tick" style="left:37.5%"></div>
+              <div class="bal-tick center" style="left:50%"></div>
+              <div class="bal-tick" style="left:62.5%"></div>
+              <div class="bal-tick" style="left:75%"></div>
+              <div class="bal-tick" style="left:87.5%"></div>
+              <div class="bal-tick" style="left:100%"></div>
+              <div class="balance-marker" id="balance-marker" style="left:50%" data-side="neutral">✦</div>
+            </div>
+          </div>
+
+          <div class="stage-banner-wrap">
+            <div class="stage-banner" id="stage-banner" data-tone="gold">双面神谕 · Two Faced Oracle</div>
+            <div class="stage-subtext" id="stage-subtext">准备开始对决</div>
+            <div class="stage-action-pill hidden" id="stage-action-pill"></div>
+          </div>
+          <div class="stage-card-slot" id="stage-card-slot"></div>
+        </div>
+      </section>
+
+      <!-- 3. 玩家区域（下） -->
+      <section class="player-zone self-zone" id="self-panel">
+        <div class="player-meta-col">
+          <div class="player-meta">
+            <div class="avatar self-avatar">☀</div>
+            <div class="player-identity">
+              <div class="name-row">
+                <span class="player-name" id="self-name">你</span>
+                <span class="role-tag" id="self-role-tag">先手</span>
+              </div>
+              <div class="resource-row">
+                <div class="hearts-track" id="self-hearts"></div>
+                <div class="seals-track" id="self-seals"></div>
+                <div class="fate-orbs-track" id="self-fate-orbs"></div>
+              </div>
+              <div class="status-badges" id="self-status-badges"></div>
+            </div>
+          </div>
+
+          <div class="fate-arts-dock" id="fate-arts-dock">
+            <div class="arts-dock-title">✦ 星辰秘仪 <small>出牌前可用 1 次</small></div>
+            <div class="arts-btn-grid">
+              <button type="button" class="art-btn" id="btn-art-scry" disabled title="消耗 1 ✧：偷看牌库顶 1 张牌，决定留顶或沉底">
+                <span class="art-icon">🔮</span><span class="art-name">占星术</span><span class="art-cost">1✧</span>
+              </button>
+              <button type="button" class="art-btn" id="btn-art-transmute" disabled title="消耗 2 ✧：将手中 1 张非天使牌洗回牌堆并重摸 1 张">
+                <span class="art-icon">🔄</span><span class="art-name">炼金换牌</span><span class="art-cost">2✧</span>
+              </button>
+              <button type="button" class="art-btn" id="btn-art-aegis" disabled title="消耗 3 ✧：立即展开圣盾护体，下回合免被选中">
+                <span class="art-icon">🛡</span><span class="art-name">秘银结界</span><span class="art-cost">3✧</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="self-center-col">
+          <div class="action-hint-bar" id="action-hint-bar">
+            <span id="action-hint-text">请等待开局仪典完成…</span>
+            <div class="action-btn-pair">
+              <button type="button" class="btn btn-gold btn-sm hidden" id="btn-play-selected">☀ 正位打出</button>
+              <button type="button" class="btn btn-rev btn-sm hidden" id="btn-flip-selected" title="直接以逆位形态打出当前选中的卡牌">🌑 逆位打出</button>
+            </div>
+          </div>
+          <div class="hand-and-secret-row self-hand-secret-row">
+            <div class="hand-container self-hand-wrap" id="self-hand"></div>
+            <div class="secret-slot self-secret-slot is-empty" id="self-secret-slot" title="己方深渊密仪槽：打出逆位 2/3/4 时暗置至此，悬浮可查真身"></div>
+          </div>
+        </div>
+
+        <div class="discard-zone" id="self-discard-zone" title="点击空白或标题栏查看牌局算牌面板">
+          <div class="discard-header">
+            <span>我方弃牌区 <small class="discard-calc-hint">📊</small></span>
+            <span class="discard-count" id="self-discard-count">0</span>
+          </div>
+          <div class="discard-list" id="self-discards"></div>
+        </div>
+      </section>
+    </div>
+
+    <!-- 牌桌边缘低干扰「战报」悬浮按钮与可折叠半透明日志面板 -->
+    <button type="button" class="battle-log-edge-btn" id="btn-toggle-battle-log" title="展开/收起战局记录" aria-expanded="false">
+      <span class="bleb-icon" aria-hidden="true">📜</span>
+      <span class="bleb-text">战报</span>
+      <span class="bleb-count hidden" id="battle-log-badge">0</span>
+    </button>
+
+    <div class="battle-log-backdrop hidden" id="battle-log-backdrop" aria-hidden="true"></div>
+    <aside class="side-drawer battle-log-drawer" id="battle-log-drawer" aria-hidden="true">
+      <div class="drawer-header">
+        <div>
+          <h3>📜 战局记录</h3>
+          <div class="drawer-sec-title">最近 15 条核心战况（严格隐藏对手暗牌）</div>
+        </div>
+        <button type="button" class="icon-close" id="btn-close-battle-log" aria-label="关闭战报">✕</button>
+      </div>
+      <div class="drawer-log-sec">
+        <div class="core-battle-list" id="core-battle-list">
+          <div class="battle-log-empty">暂无核心战况，出牌后自动记录</div>
+        </div>
+        <details class="battle-raw-details">
+          <summary>展开完整流水记录</summary>
+          <div class="battle-log-list" id="battle-log-list">
+            <div class="battle-log-empty">暂无战报，开局后自动按回合记录</div>
+          </div>
+        </details>
+      </div>
+    </aside>
+  </main>
+
+  <!-- ==================== 双生同调 · 宿命偏转 全局顶层居中浮标 ==================== -->
+  <div id="twin-harmony-overlay" class="twin-harmony-overlay hidden" role="dialog" aria-modal="true" aria-label="双生同调 · 宿命偏转选择">
+    <div class="twin-harmony-bar" id="twin-harmony-bar"></div>
+  </div>
+
+  <!-- ==================== 通用交互模态框 ==================== -->
+  <div id="modal-backdrop" class="modal-backdrop hidden" data-closable="0">
+    <div class="modal-box" id="modal-box" role="dialog" aria-modal="true">
+      <div class="modal-header modal-header-with-actions">
+        <div class="modal-header-text">
+          <h2 id="modal-title">标题</h2>
+          <p id="modal-subtitle" class="modal-subtitle"></p>
+        </div>
+        <button type="button" class="modal-minimize-btn" id="btn-minimize-modal" title="暂时收起选择页面，查看牌桌局势">➖ 缩小</button>
+      </div>
+      <div class="modal-body" id="modal-body"></div>
+      <div class="modal-footer" id="modal-footer"></div>
+    </div>
+  </div>
+  <button type="button" id="modal-restore-pill" class="modal-restore-pill hidden" title="点击恢复选择页面">
+    <span class="mrp-dot"></span>
+    <span id="modal-restore-text">📋 展开选择页面</span>
+  </button>
+
+  <!-- ==================== 完整规则、秘仪共鸣与十阶图鉴弹窗（3 页签轻量分页） ==================== -->
+  <div id="rules-modal" class="modal-backdrop hidden">
+    <div class="modal-box modal-wide" role="dialog" aria-modal="true">
+      <div class="modal-header rules-header">
+        <div>
+          <h2>📜 双面神谕 · 规则书与图鉴</h2>
+          <p class="modal-subtitle">18 张秘仪 · 正/逆双态 · 命运天平 · 三大共鸣</p>
+        </div>
+        <button type="button" class="icon-close" id="btn-close-rules" aria-label="关闭">✕</button>
+      </div>
+      <div class="rules-tabs-bar" role="tablist" aria-label="规则书分页">
+        <button type="button" class="rules-tab-btn is-active" role="tab" aria-selected="true" data-rules-tab="core">📖 核心规则</button>
+        <button type="button" class="rules-tab-btn" role="tab" aria-selected="false" data-rules-tab="keywords">⚡ 共鸣与关键字</button>
+        <button type="button" class="rules-tab-btn" role="tab" aria-selected="false" data-rules-tab="catalog">🃏 十阶双态图鉴</button>
+      </div>
+      <div class="modal-body rules-body">
+        <!-- Tab 1：核心规则（4 张短卡） -->
+        <section class="rules-tab-panel is-active" data-rules-panel="core" role="tabpanel">
+          <div class="rules-overview-grid rules-grid-4">
+            <div class="rule-card">
+              <h4>一、双态与天平</h4>
+              <ul class="rule-card-list">
+                <li class="rule-card-item">每回合摸 1 打 1；正位天平 <strong>+1</strong>、逆位 <strong>-1</strong>（1/10·逆 -2，9·逆耗 1✧ 翻转）。</li>
+                <li class="rule-card-item"><strong>-4 颠倒世界</strong> 大小反转（1 号 = 10 战力，回 <strong>0</strong> 还原；深渊激荡每局限 2 次）。</li>
+                <li class="rule-card-item"><strong>+4 白昼圣域</strong> 回 1 心（满心则 <strong>+1✧</strong>）并归 <strong>0</strong>。</li>
+              </ul>
+            </div>
+            <div class="rule-card">
+              <h4>二、圣心与胜负</h4>
+              <ul class="rule-card-list">
+                <li class="rule-card-item">双方 <strong>2 颗圣心</strong>（破 1 心弃旧牌重抽 <strong>+1✧</strong>）。</li>
+                <li class="rule-card-item">残库 <code>1–4</code> 张且弃牌 ≥ 4 张非传说牌触发 <strong>1 次回响</strong>洗回 2 张。</li>
+                <li class="rule-card-item">空库时被针对的 10 号无法重摸保命，直接判负。</li>
+              </ul>
+            </div>
+            <div class="rule-card">
+              <h4>三、星辰秘仪与赛制</h4>
+              <ul class="rule-card-list">
+                <li class="rule-card-item">出牌前可耗筹发动 <strong>1✧ 占星</strong>（唯一控顶）/ <strong>2✧ 换牌</strong> / <strong>3✧ 结界</strong>。</li>
+                <li class="rule-card-item">每场随机 <strong>四大天象</strong>（点顶栏徽章可随时查阅）。</li>
+                <li class="rule-card-item">默认 <strong>双印决胜</strong>，落败方获 3 选 1 圣殿祝福。</li>
+              </ul>
+            </div>
+            <div class="rule-card">
+              <h4>四、反甲与天使速记</h4>
+              <ul class="rule-card-list">
+                <li class="rule-card-item"><strong>4·逆</strong> 对功能牌仅扣筹亮牌，对进攻牌（2/6/9正、10逆）未碎心再反噬碎心。</li>
+                <li class="rule-card-item"><strong>10·正</strong>【神圣】留手且天平 &lt; +3 隐秘 <strong>+1 圣光</strong>（上限 +3）。</li>
+                <li class="rule-card-item"><strong>10·逆</strong> 残血对撞反甲时，优先结算反甲反噬，守方胜。</li>
+              </ul>
+            </div>
+          </div>
+        </section>
+
+        <!-- Tab 2：共鸣与关键字 -->
+        <section class="rules-tab-panel hidden" data-rules-panel="keywords" role="tabpanel">
+          <div class="rules-section-head is-first-in-tab">
+            <h3 class="catalog-heading">🏷 五大标准关键字（悬浮或点击标签查看详情）</h3>
+            <span class="rules-section-tip">全牌面与局内详情同源对齐</span>
+          </div>
+          <div class="rules-keyword-grid" id="rules-keyword-grid"></div>
+
+          <div class="rules-section-head">
+            <h3 class="catalog-heading">⚡ 三大秘仪共鸣连携</h3>
+            <span class="rules-section-tip">依自己「上回合牌号与正逆态」及「本回合牌号」自动触发</span>
+          </div>
+          <div class="rules-resonance-grid" id="rules-resonance-grid"></div>
+        </section>
+
+        <!-- Tab 3：十阶双态图鉴 -->
+        <section class="rules-tab-panel hidden" data-rules-panel="catalog" role="tabpanel">
+          <div class="rules-section-head is-first-in-tab">
+            <h3 class="catalog-heading">🃏 十阶秘仪：正位 · 逆位双态全图鉴</h3>
+          </div>
+          <div class="rules-card-catalog" id="rules-card-catalog"></div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/cards.js?v=1.2.1"></script>
+  <script src="js/innovations.js?v=1.2.1"></script>
+  <script src="js/audio.js?v=1.2.1"></script>
+  <script src="js/bgm.js?v=1.2.1"></script>
+  <script src="js/particles.js?v=1.2.1"></script>
+  <script src="js/vfx.js?v=1.2.1"></script>
+  <script src="js/ai.js?v=1.2.1"></script>
+  <script src="js/game.js?v=1.2.1"></script>
+  <script src="js/tutorial.js?v=1.2.1"></script>
+</body>
+</html>
